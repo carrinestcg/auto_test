@@ -3249,6 +3249,7 @@ function buildResultBodyHtml(data) {
 function showResultInRightPanel(data, options = {}) {
     const isSuccess = !!data.success;
     const resultType = detectResultType(data);
+    const isJiraOpen = resultType === "jira_open_issues" && isSuccess;
     const isExcel = resultType === "excel_progress" || options.target === "excel";
 
     if (isExcel) {
@@ -3275,10 +3276,23 @@ function showResultInRightPanel(data, options = {}) {
             btn.classList.toggle("is-quiet", btn.dataset.rightTab !== "result");
         });
         if (body) {
-            body.innerHTML = buildResultBodyHtml(data);
-            setupResultModalInteractions(body);
+            if (isJiraOpen) {
+                body.innerHTML = '<p class="right-panel-empty">完整清單已在視窗開啟。關閉後可從「歷史」再打開。</p>';
+            } else {
+                body.innerHTML = buildResultBodyHtml(data);
+                setupResultModalInteractions(body);
+            }
         }
         switchRightPanelTab("result");
+    }
+
+    if (isJiraOpen) {
+        openResultModal(data, {
+            title: "我的未結案",
+            eyebrow: "JIRA · OPEN ISSUES",
+            wide: true,
+            hideTabs: true,
+        });
     }
 
     if (!options.skipHistory) {
@@ -3309,7 +3323,10 @@ function showResultPopup(data, options = {}) {
     if (data.useModal !== true) {
         return;
     }
+    openResultModal(data);
+}
 
+function openResultModal(data, options = {}) {
     const modal = document.getElementById("result-modal");
     if (!modal) {
         return;
@@ -3321,14 +3338,18 @@ function showResultPopup(data, options = {}) {
     const tabBar = document.getElementById("modal-tab-bar");
     const body = document.getElementById("modal-body");
     const isSuccess = !!data.success;
-    const resultType = detectResultType(data);
 
     contentEl.classList.toggle("is-fail", !isSuccess);
+    contentEl.classList.toggle("is-wide", !!options.wide);
     modal.classList.toggle("no-backdrop-close", !isSuccess);
-    eyebrow.textContent = isSuccess ? "AUTOMATION · QUERY RESULT" : "AUTOMATION · ERROR";
-    headerTitle.textContent = isSuccess
-        ? (data.message || "執行成功")
-        : (data.message || "執行失敗");
+    if (eyebrow) {
+        eyebrow.textContent = options.eyebrow
+            || (isSuccess ? "AUTOMATION · QUERY RESULT" : "AUTOMATION · ERROR");
+    }
+    if (headerTitle) {
+        headerTitle.textContent = options.title
+            || (isSuccess ? (data.message || "執行成功") : (data.message || "執行失敗"));
+    }
 
     if (statusWrap) {
         statusWrap.classList.toggle("hidden", !isSuccess);
@@ -3340,13 +3361,13 @@ function showResultPopup(data, options = {}) {
     }
 
     if (tabBar) {
-        tabBar.classList.toggle("hidden", !isSuccess);
+        tabBar.classList.toggle("hidden", !!options.hideTabs || !isSuccess);
     }
 
-
-    body.innerHTML = buildResultBodyHtml(data);
-
-    setupResultModalInteractions(body);
+    if (body) {
+        body.innerHTML = buildResultBodyHtml(data);
+        setupResultModalInteractions(body);
+    }
 
     modal.classList.remove("hidden");
     modal.classList.remove("is-visible");
@@ -4119,34 +4140,31 @@ function renderJiraOpenIssueGroup(title, rows, options = {}) {
     if (list.length === 0) {
         return `${heading}${renderEmptyState("沒有資料", options.emptyText || "目前沒有符合的單。")}`;
     }
-    const items = list
-        .map((row) => {
-            const parent = row.parent && row.parent !== "-"
-                ? `<span class="result-task-parent">← ${renderIssueKey(row.parent)}</span>`
-                : "";
-            const meta = [options.showType ? row.type : "", row.fix].filter(Boolean).join(" · ");
-            return `
-        <article class="result-task-item">
-            <div class="result-task-main">
-                <div class="result-task-content">
-                    <div class="result-task-row-top">
-                        <div class="result-task-ids">
-                            ${renderIssueKey(row.key)}
-                            ${parent}
-                        </div>
-                        ${renderStatusBadge(row.status)}
-                    </div>
-                    <p class="result-task-summary">${escapeHtml(row.summary)}</p>
-                    ${meta ? `<p class="result-task-note">${escapeHtml(meta)}</p>` : ""}
-                </div>
-            </div>
-            <div class="result-task-actions">
-                ${renderCopyButton(row.key)}
-            </div>
-        </article>`;
-        })
-        .join("");
-    return `${heading}<div class="result-task-list">${items}</div>`;
+    const showType = !!options.showType;
+    const showParent = options.showParent !== false;
+    const showFix = options.showFix !== false;
+    const head = [
+        "<th>單號</th>",
+        showParent ? "<th>主單</th>" : "",
+        showType ? "<th>類型</th>" : "",
+        "<th>狀態</th>",
+        "<th>標題</th>",
+        showFix ? "<th>Fix Version</th>" : "",
+        "<th></th>",
+    ].join("");
+    const body = list.map((row) => {
+        const parent = row.parent && row.parent !== "-" ? renderIssueKey(row.parent) : "—";
+        return `<tr>
+            <td class="jira-open-key">${renderIssueKey(row.key)}</td>
+            ${showParent ? `<td class="jira-open-key">${parent}</td>` : ""}
+            ${showType ? `<td>${escapeHtml(row.type || "—")}</td>` : ""}
+            <td>${renderStatusBadge(row.status)}</td>
+            <td class="jira-open-summary">${escapeHtml(row.summary || "")}</td>
+            ${showFix ? `<td class="jira-open-fix">${escapeHtml(row.fix || "—")}</td>` : ""}
+            <td class="jira-open-copy">${renderCopyButton(row.key)}</td>
+        </tr>`;
+    }).join("");
+    return `${heading}<div class="jira-open-table-wrap"><table class="jira-open-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function renderJiraOpenIssuesReport(report) {
@@ -4164,8 +4182,8 @@ function renderJiraOpenIssuesReport(report) {
     return [
         summary,
         renderJiraOpenIssueGroup("QA Task（Open／In Progress）", qaOpen),
-        renderJiraOpenIssueGroup("其他未結案（CR / Bug / Production Issue）", others, { showType: true }),
-        renderJiraOpenIssueGroup("已 Closed 但仍指派給我（可關單）", closed),
+        renderJiraOpenIssueGroup("其他未結案（CR / Bug / Production Issue）", others, { showType: true, showParent: false, showFix: false }),
+        renderJiraOpenIssueGroup("已 Closed 但仍指派給我（可關單）", closed, { showFix: false }),
     ].join("");
 }
 
@@ -4233,6 +4251,7 @@ function closeResultModal() {
     window.setTimeout(() => {
         if (!modal.classList.contains("is-visible")) {
             modal.classList.add("hidden");
+            modal.querySelector(".result-modal-content")?.classList.remove("is-wide");
         }
     }, 180);
 }

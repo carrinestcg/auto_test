@@ -2869,6 +2869,72 @@ select.multi-select option:checked {
     font-feature-settings: "kern" 1, "liga" 1, "tnum" 0;
 }
 
+.result-modal-content.is-wide {
+    width: min(1120px, 94vw);
+    max-width: min(1120px, 94vw);
+    max-height: 92vh;
+}
+
+.result-modal-content.is-wide .result-modal-body {
+    padding: 16px 22px 8px;
+    overflow: auto;
+}
+
+.jira-open-table-wrap {
+    overflow: auto;
+    margin: 0 0 22px;
+    border: 1px solid var(--border);
+    border-radius: 12px;
+}
+
+.jira-open-table {
+    width: 100%;
+    border-collapse: collapse;
+    font-size: 0.875rem;
+}
+
+.jira-open-table th,
+.jira-open-table td {
+    padding: 10px 12px;
+    text-align: left;
+    vertical-align: top;
+    border-bottom: 1px solid var(--border);
+}
+
+.jira-open-table thead th {
+    position: sticky;
+    top: 0;
+    background: var(--bg-subtle, var(--surface));
+    font-size: 0.75rem;
+    font-weight: 650;
+    color: var(--text-muted);
+    white-space: nowrap;
+    z-index: 1;
+}
+
+.jira-open-table tbody tr:last-child td {
+    border-bottom: none;
+}
+
+.jira-open-table tbody tr:hover {
+    background: var(--tab-hover, var(--accent-soft));
+}
+
+.jira-open-table .jira-open-summary {
+    min-width: 280px;
+    line-height: 1.45;
+}
+
+.jira-open-table .jira-open-fix,
+.jira-open-table .jira-open-key {
+    white-space: nowrap;
+}
+
+.jira-open-table .jira-open-copy {
+    width: 44px;
+    text-align: right;
+}
+
 .result-modal-top {
     flex-shrink: 0;
     background: var(--surface);
