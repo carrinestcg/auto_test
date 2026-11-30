@@ -69,11 +69,11 @@ def hello():
 @python_flask.route("/api/version")
 def api_version():
     return jsonify(load_version_info())
-def auto_create_member_player(platform_type,username,amount):
+def auto_create_member_player(platform_type,username,amount, invite_key="", invite_value=""):
         for platform in platform_type:
             if platform in ('gi8viet','huamei','tcgdemov3','rollbet','lodibet','jkscus1','meilin'):
                 try:
-                    result =asyncio.run(async_create_main(platform,username,amount))
+                    result =asyncio.run(async_create_main(platform,username,amount, invite_key, invite_value))
                     if isinstance(result, tuple) and len(result) == 2:
                         return result
                     else:
@@ -971,10 +971,12 @@ def  auto_create_member_account():
         data=request.json
         username=data["username"]
         amount=data["amount"]
-        platforms=data["platforms"] 
+        platforms=data["platforms"]
+        invite_key = str(data.get("invite_key") or "").strip()
+        invite_value = str(data.get("invite_value") or "").strip()
         t=threading.Thread(
             target=auto_create_member_player,
-            args=(platforms,username,amount),
+            args=(platforms,username,amount, invite_key, invite_value),
             daemon=True
         )
         t.start()

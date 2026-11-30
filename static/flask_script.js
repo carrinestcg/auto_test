@@ -706,6 +706,7 @@ function toggleInput() {
     syncRunButtonLabel();
     toggleDepositCount();
     togglePromocodeFeild();
+    toggleMemberInvite();
 }
 /** 需要 username 的腳本清單（這些被勾選時一定要顯示 username/password） */
 const SCRIPTS_NEED_USERNAME = [
@@ -770,6 +771,12 @@ function toggleDepositCount(){
         if (hint) hint.style.display = "none";
     }
 }
+function toggleMemberInvite() {
+    const wrap = document.getElementById("member-invite-wrap");
+    if (!wrap) return;
+    wrap.classList.toggle("hidden", !isChecked("create_member_player"));
+}
+
 function togglePromocodeFeild(){
     const PromocodeWrap = document.getElementById("promo-code-input-div");
     const requestPromoCode = isChecked("frontend-promo-batch");
@@ -2625,6 +2632,8 @@ function runSelectScript(){
         case "create_member_player":
             extraData = {
                 amount: getFormAmountValue(),
+                invite_key: document.getElementById("member_invite_key")?.value.trim() || "",
+                invite_value: document.getElementById("member_invite_value")?.value.trim() || "",
             };
             break;
 

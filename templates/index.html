@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='flask_css.css') }}?v=20261130d">
-    <link rel="stylesheet" href="{{ url_for('static', filename='flask_ui_v2.css') }}?v=20261130d">
+    <link rel="stylesheet" href="{{ url_for('static', filename='flask_css.css') }}?v=20261130e">
+    <link rel="stylesheet" href="{{ url_for('static', filename='flask_ui_v2.css') }}?v=20261130e">
     <script>
         (function () {
             try {
@@ -127,6 +127,14 @@
                         <label for="amount">輸入數量</label>
                         <input type="number" id="amount" name="amount" min="0" step="1" placeholder="留空將帶入 1" class="account-line-input">
                         <small id="amount_hint" class="field-hint" >此欄位必填</small>
+                    </div>
+
+                    <div id="member-invite-wrap" class="input-group hidden">
+                        <label for="member_invite_key" class="field-label">邀請人參數名（選填）</label>
+                        <input type="text" id="member_invite_key" class="account-line-input" placeholder="例如 recommendCode、recommenderName" autocomplete="off">
+                        <label for="member_invite_value" class="field-label">邀請人參數值（選填）</label>
+                        <input type="text" id="member_invite_value" class="account-line-input" placeholder="邀請碼或推薦人帳號" autocomplete="off">
+                        <small class="field-helper">會多塞進 register 的 profile。空白則只用腳本原本的 recommenderId=2151008。</small>
                     </div>
 
                     <div id="deposit-amount-input-div" class="input-group hidden">
@@ -962,8 +970,8 @@
     <script>
         window.APP_VERSION = {{ version_info | tojson }};
     </script>
-    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130d"></script>
-    <script src="{{ url_for('static', filename='flask_ux.js') }}?v=20261130d"></script>
+    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130e"></script>
+    <script src="{{ url_for('static', filename='flask_ux.js') }}?v=20261130e"></script>
 
     {% if selected_scripts %}
     <div class="card">

@@ -52,7 +52,14 @@ async def get_token_login(session, username, password):
             logging.error(f"請求失敗{e}")
             return None
 
-async def Create_member(session,CustomerName,MerchantCode):
+def _invite_payload_value(raw):
+    text = str(raw or "").strip()
+    if text.isdigit():
+        return int(text)
+    return text
+
+
+async def Create_member(session,CustomerName,MerchantCode, invite_key="", invite_value=""):
     start=time.time()
     mobile_num=random.randint(1000000000,9999999999)
     uuid=random.randint(100000000,999999999)
@@ -99,6 +106,10 @@ async def Create_member(session,CustomerName,MerchantCode):
             "level_id":2151008 
             } 
             }
+    key = str(invite_key or "").strip()
+    if key and str(invite_value or "").strip():
+        payload["profile"][key] = _invite_payload_value(invite_value)
+        payload[key] = _invite_payload_value(invite_value)
     
     try:
         async with session.post(URL,headers=header,json=payload,ssl=False)as resp:
@@ -188,8 +199,8 @@ async def Change_Password(session,customer_id_list):
             logging.error(f"更改失敗{text}")
             return False
     
-async def create_and_query(session,MerchantCode,name):
-    await Create_member(session,name,MerchantCode)
+async def create_and_query(session,MerchantCode,name, invite_key="", invite_value=""):
+    await Create_member(session,name,MerchantCode, invite_key, invite_value)
     loop=asyncio.get_running_loop()
     customer_id = await loop.run_in_executor(
         None,
@@ -198,7 +209,7 @@ async def create_and_query(session,MerchantCode,name):
 )
     return customer_id
     
-async def async_create_main(MerchantCode,username,amount):
+async def async_create_main(MerchantCode,username,amount, invite_key="", invite_value=""):
    
     member_list=[]
     amount=int(amount)
@@ -207,7 +218,7 @@ async def async_create_main(MerchantCode,username,amount):
         member_list.append(acount)
     async with aiohttp.ClientSession() as session:
         tasks=[
-            create_and_query(session,MerchantCode,name)
+            create_and_query(session,MerchantCode,name, invite_key, invite_value)
             for name in member_list
         ]
         id_list=await asyncio.gather(*tasks)
