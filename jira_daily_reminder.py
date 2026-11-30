@@ -120,8 +120,11 @@ def _open_report() -> None:
     subprocess.run(["open", str(OUT_PATH)], check=False)
 
 
-_QA_DONE = {"closed", "resolved", "done"}
-_QA_LIST = {"open", "in progress"}  # Verified 不列出
+_QA_DONE = {"closed", "resolved", "done", "verified", "cancelled", "canceled"}
+_QA_LIST = {"open", "in progress"}  # Verified / Closed 不列出
+_HIDDEN_STATUSES = ", ".join(
+    f'"{name}"' for name in ("Closed", "Resolved", "Done", "Verified", "Cancelled", "Canceled")
+)
 
 
 def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
@@ -129,24 +132,26 @@ def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
     _load_dotenv()
     user = (user or JIRA_USER).strip()
     total, issues = _search(
-        f'assignee = "{user}" AND resolution is EMPTY ORDER BY updated DESC', limit
+        f'assignee = "{user}" AND resolution is EMPTY '
+        f"AND status not in ({_HIDDEN_STATUSES}) "
+        "ORDER BY updated DESC",
+        limit,
     )
     rows = [_row(i) for i in issues]
     qa_open = [
         r for r in rows
         if r["type"] == "QA Task" and r["status"].lower() in _QA_LIST
     ]
-    qa_closed_assigned = [
+    others = [
         r for r in rows
-        if r["type"] == "QA Task" and r["status"].lower() in _QA_DONE
+        if r["type"] != "QA Task" and r["status"].lower() not in _QA_DONE
     ]
-    others = [r for r in rows if r["type"] != "QA Task"]
     return {
         "user": user,
         "total": total,
         "qa_open": qa_open,
         "others": others,
-        "qa_closed_assigned": qa_closed_assigned,
+        "qa_closed_assigned": [],
     }
 
 
@@ -156,7 +161,6 @@ def build_report(now: datetime) -> tuple[str, str]:
     total = data["total"]
     qa_open = data["qa_open"]
     others = data["others"]
-    qa_closed_assigned = data["qa_closed_assigned"]
 
     qa_lines = [
         [
@@ -176,16 +180,6 @@ def build_report(now: datetime) -> tuple[str, str]:
         ]
         for r in others
     ]
-    closed_lines = [
-        [
-            f"[{r['key']}]({r['url']})",
-            r["parent"],
-            r["summary"],
-            "可關單",
-        ]
-        for r in qa_closed_assigned
-    ]
-
     md = "\n".join(
         [
             f"# {user} 未結案清單",
@@ -200,10 +194,6 @@ def build_report(now: datetime) -> tuple[str, str]:
             "## 其他未結案（CR / Bug / Production Issue）",
             "",
             _md_table(["單號", "類型", "狀態", "標題"], other_lines),
-            "",
-            "## 已 Closed 但仍指派給我（可關單）",
-            "",
-            _md_table(["單號", "主單", "標題", "註記"], closed_lines or []),
             "",
         ]
     )

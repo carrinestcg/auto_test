@@ -4224,8 +4224,7 @@ function renderJiraOpenIssueGroup(title, rows, options = {}) {
 function renderJiraOpenIssuesReport(report) {
     const qaOpen = report?.qa_open || [];
     const others = report?.others || [];
-    const closed = report?.qa_closed_assigned || [];
-    const defaultTab = qaOpen.length ? "qa" : others.length ? "others" : "closed";
+    const defaultTab = qaOpen.length ? "qa" : "others";
     const tabBtn = (id, label, count) => {
         const on = id === defaultTab;
         return `<button type="button" class="jira-open-tab${on ? " active" : ""}" data-jira-open-tab="${id}" role="tab" aria-selected="${on ? "true" : "false"}">${escapeHtml(label)} <span class="jira-open-tab-count">${count}</span></button>`;
@@ -4239,12 +4238,10 @@ function renderJiraOpenIssuesReport(report) {
         <div class="jira-open-tabs" role="tablist">
             ${tabBtn("qa", "QA Task", qaOpen.length)}
             ${tabBtn("others", "其他未結案", others.length)}
-            ${tabBtn("closed", "可關單", closed.length)}
         </div>
         <div class="jira-open-panels">
             ${panel("qa", renderJiraOpenIssueGroup("QA Task", qaOpen, groupOpts))}
             ${panel("others", renderJiraOpenIssueGroup("其他未結案", others, { ...groupOpts, showType: true, showParent: false, showFix: false }))}
-            ${panel("closed", renderJiraOpenIssueGroup("可關單", closed, { ...groupOpts, showFix: false }))}
         </div>
     </div>`;
 }
