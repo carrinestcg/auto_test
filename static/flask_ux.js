@@ -105,9 +105,9 @@
         if (hint) info.appendChild(hint);
         dock.appendChild(info);
         if (actions) dock.appendChild(actions);
-        // 放進「帳號與參數」卡片底部：填完欄位，按鈕就在正下方
         const card = $("account-config-card");
-        (card || main).appendChild(dock);
+        const body = card && card.querySelector(".card-body");
+        (body || card || main).appendChild(dock);
         row.remove();
     }
 

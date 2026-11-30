@@ -840,23 +840,44 @@ select.multi-select { border-radius: 12px; background: var(--bg-input); color: v
     .kpi-row { grid-template-columns: 1fr; }
 }
 /* 執行列緊貼欄位下方，卡片不拉滿剩餘高度 */
-#account-config-card { display: flex; flex-direction: column; height: auto; }
-#account-config-card .card-body { flex: 0 1 auto; min-height: 0; }
+#account-config-card {
+    display: flex;
+    flex-direction: column;
+    justify-content: flex-start;
+    height: auto !important;
+    align-self: start;
+}
+#account-config-card .card-body {
+    display: flex;
+    flex-direction: column;
+    flex: 0 0 auto !important;
+    min-height: 0;
+    overflow: visible !important;
+}
+#account-config-card .account-wrap,
+#account-config-card .account-main,
+#account-config-card .account-config {
+    flex: 0 0 auto;
+    height: auto;
+}
+#qa-jira-fill-div,
+#qa-jira-fill-div .file-upload-zone {
+    flex: 0 0 auto;
+}
 
 #account-config-card .run-dock {
-    position: sticky;
-    bottom: 0;
+    position: static;
     z-index: 5;
     flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
-    margin: 0;
-    padding: 14px 24px 16px;
-    background: var(--surface);
+    margin: 12px 0 0;
+    padding: 14px 0 0;
+    background: transparent;
     border: none;
     border-top: 1px solid var(--border);
-    border-radius: 0 0 var(--radius) var(--radius);
+    border-radius: 0;
     box-shadow: none;
     backdrop-filter: none;
 }
