@@ -839,60 +839,15 @@ select.multi-select { border-radius: 12px; background: var(--bg-input); color: v
 @media (max-width: 520px) {
     .kpi-row { grid-template-columns: 1fr; }
 }
-/* 執行列放進「帳號與參數」卡片底部 */
-#account-config-card { display: flex; flex-direction: column; }
-#account-config-card .card-body { flex: 1 1 auto; min-height: 0; }
+/* 執行列緊貼欄位下方，卡片不拉滿剩餘高度 */
+#account-config-card { display: flex; flex-direction: column; height: auto; }
+#account-config-card .card-body { flex: 0 1 auto; min-height: 0; }
 
 #account-config-card .run-dock {
     position: sticky;
     bottom: 0;
     z-index: 5;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin: 0;
-    padding: 14px 24px 16px;
-    background: var(--surface);
-    border: none;
-    border-top: 1px solid var(--border);
-    border-radius: 0 0 var(--radius) var(--radius);
-    box-shadow: none;
-    backdrop-filter: none;
-}
-#account-config-card .account-run-actions { display: flex; gap: 8px; }
-#account-config-card #run-test-btn { flex: 1; }
-
-/* 執行列放進「帳號與參數」卡片底部 */
-#account-config-card { display: flex; flex-direction: column; }
-#account-config-card .card-body { flex: 1 1 auto; min-height: 0; }
-
-#account-config-card .run-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
-    flex-direction: column;
-    align-items: stretch;
-    gap: 10px;
-    margin: 0;
-    padding: 14px 24px 16px;
-    background: var(--surface);
-    border: none;
-    border-top: 1px solid var(--border);
-    border-radius: 0 0 var(--radius) var(--radius);
-    box-shadow: none;
-    backdrop-filter: none;
-}
-#account-config-card .account-run-actions { display: flex; gap: 8px; }
-#account-config-card #run-test-btn { flex: 1; }
-
-/* 執行列放進「帳號與參數」卡片底部 */
-#account-config-card { display: flex; flex-direction: column; }
-#account-config-card .card-body { flex: 1 1 auto; min-height: 0; }
-
-#account-config-card .run-dock {
-    position: sticky;
-    bottom: 0;
-    z-index: 5;
+    flex: 0 0 auto;
     flex-direction: column;
     align-items: stretch;
     gap: 10px;
@@ -927,16 +882,13 @@ select.multi-select { border-radius: 12px; background: var(--bg-input); color: v
         align-items: stretch;
         gap: 20px;
     }
-    #scripts-section,
-    #account-config-card {
-        min-height: 0;
-        height: 100%;
-    }
     #scripts-section {
         grid-column: 1;
         grid-row: 1;
         display: flex;
         flex-direction: column;
+        min-height: 0;
+        height: 100%;
     }
     #scripts-section > .card-body {
         flex: 1 1 auto;
@@ -947,7 +899,10 @@ select.multi-select { border-radius: 12px; background: var(--bg-input); color: v
         grid-column: 2;
         grid-row: 1;
         position: static;
-        max-height: none;
+        min-height: 0;
+        height: auto;
+        max-height: 100%;
+        align-self: start;
     }
     #account-config-card .card-body { overflow-y: auto; }
     #version-section { grid-column: 1 / -1; grid-row: 1; }

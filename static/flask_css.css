@@ -1237,7 +1237,8 @@ input[type="text"].account-line-input {
     }
 }
 
-#bug-input-div {
+#bug-input-div,
+#qa-jira-fill-div {
     grid-column: 1 / -1;
     width: 100%;
     max-width: 760px;

@@ -358,28 +358,9 @@ def _upload_one_file(service, path, folder_id):
 
 
 def _upload_folder(service, issue_key, paths, project_folder_id):
-    parent = project_folder_id
-    folder_name = f"{issue_key}_{_now_stamp()}"
-
-    def create_folder():
-        return service.files().create(
-            body={
-                "name": folder_name,
-                "mimeType": "application/vnd.google-apps.folder",
-                "parents": [parent],
-            },
-            fields="id, webViewLink",
-            supportsAllDrives=True,
-        ).execute()
-
-    folder = _call_with_retry(create_folder)
-    folder_id = folder["id"]
+    """檔案直接放進已有的 TCG 單資料夾，不再套一層帶時間的子資料夾。"""
+    folder_id = project_folder_id
     share_note = ""
-    try:
-        _share_reader(service, folder_id)
-    except Exception as exc:
-        share_note = f"資料夾已建立，但無法設成任何人可看連結：{exc}"
-
     uploaded = []
     for path in paths:
         item = _call_with_retry(lambda p=path: _upload_one_file(service, p, folder_id))
@@ -387,8 +368,8 @@ def _upload_folder(service, issue_key, paths, project_folder_id):
             share_note = "檔案已上傳，但無法設成任何人可看連結，請確認資料夾分享權限。"
         uploaded.append(item)
 
-    folder_url = folder.get("webViewLink") or f"https://drive.google.com/drive/folders/{folder_id}"
-    return folder_name, folder_url, uploaded, share_note
+    folder_url = _folder_link(service, folder_id)
+    return "", folder_url, uploaded, share_note
 
 
 def _comment_body(result, note, folder_url, path_label=""):
