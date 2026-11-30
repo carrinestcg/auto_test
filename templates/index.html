@@ -358,6 +358,14 @@
                                 </select>
                             </div>
                         </div>
+                        <div class="bug-field bug-field-full">
+                            <label for="qa_fill_assignee" class="field-label">Assignee</label>
+                            <div class="jira-suggest">
+                                <input type="text" id="qa_fill_assignee" class="account-line-input" autocomplete="off" placeholder="搜尋 Jira 帳號，空白則用預設">
+                                <div id="qa_fill_assignee_menu" class="jira-suggest-menu hidden" role="listbox"></div>
+                            </div>
+                            <small class="field-helper">自動開 QA Task 時的負責人。沒填用預設 carrine.s；選過後會記在這台瀏覽器。</small>
+                        </div>
                         <small class="field-helper">填主單即可。一般會貼在 [QA][PED] 測試，Sanity Test 會貼在 [QA][PED] Sanity Test。PASS 時把該張 QA Task 轉成 Closed（Verified）。</small>
                         <div class="bug-field bug-field-full">
                             <label for="qa_fill_note" class="field-label">測試說明</label>

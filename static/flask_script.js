@@ -856,6 +856,14 @@ function initBugFieldSuggest() {
         groupByReleased: false,
         showSummary: true,
     });
+    bindJiraSuggest({
+        inputId: "qa_fill_assignee",
+        menuId: "qa_fill_assignee_menu",
+        endpoint: "/api/jira_users",
+        minChars: 1,
+        groupByReleased: false,
+        showSummary: true,
+    });
     const summaryEl = document.getElementById("bug_summary");
     if (summaryEl) {
         summaryEl.addEventListener("input", updateRunButtonState);
@@ -1959,18 +1967,27 @@ function rememberJiraUser(name) {
 
 function initRememberedJiraUser() {
     const input = document.getElementById("qa_task_assignee");
-    if (!input) return;
+    const fillInput = document.getElementById("qa_fill_assignee");
     const saved = readRememberedJiraUser();
-    if (saved && !input.value.trim()) {
+    if (input && saved && !input.value.trim()) {
         input.value = saved;
+    }
+    if (fillInput && saved && !fillInput.value.trim()) {
+        fillInput.value = saved;
     }
     const stats = document.getElementById("qa_stats_assignee");
     if (stats && saved && !stats.value.trim()) {
         stats.value = saved;
     }
-    const persist = () => rememberJiraUser(input.value);
-    input.addEventListener("change", persist);
-    input.addEventListener("blur", persist);
+    const persistFrom = (el) => () => rememberJiraUser(el.value);
+    if (input) {
+        input.addEventListener("change", persistFrom(input));
+        input.addEventListener("blur", persistFrom(input));
+    }
+    if (fillInput) {
+        fillInput.addEventListener("change", persistFrom(fillInput));
+        fillInput.addEventListener("blur", persistFrom(fillInput));
+    }
 }
 
 function readRememberedBugFixVersion() {
@@ -2770,6 +2787,8 @@ function runSelectScript(){
         }
 
         case "qa_jira_fill": {
+            const fillAssignee = document.getElementById("qa_fill_assignee")?.value.trim() || "";
+            if (fillAssignee) rememberJiraUser(fillAssignee);
             extraData = {
                 jira: document.getElementById("qa_fill_jira").value.trim(),
                 task_type: Number(document.getElementById("qa_fill_task_type")?.value) || 1,
@@ -2780,6 +2799,7 @@ function runSelectScript(){
                 ticket_folder_id: document.getElementById("qa_fill_ticket_id")?.value.trim() || "",
                 ticket_folder_name: document.getElementById("qa_fill_ticket")?.value.trim() || "",
                 link_only: document.getElementById("qa_fill_link_only")?.checked === true,
+                assignee: fillAssignee,
             };
             const files = document.getElementById("qa_fill_attachments")?.files;
             if (files && files.length) {

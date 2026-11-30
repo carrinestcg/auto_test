@@ -1404,6 +1404,7 @@ def api_qa_jira_fill():
             data.get("ticket_folder_name") or "",
             data.get("link_only"),
             data.get("task_type") or data.get("Tasktype") or 1,
+            data.get("assignee") or "",
         )
         return jsonify({
             "success": bool(record.get("success")),

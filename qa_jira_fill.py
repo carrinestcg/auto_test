@@ -391,7 +391,7 @@ def _upload_folder(service, issue_key, paths, project_folder_id):
     return folder_name, folder_url, uploaded, share_note
 
 
-def _comment_body(result, note, folder_url, files, path_label=""):
+def _comment_body(result, note, folder_url, path_label=""):
     headline = "QA verified Pass:" if result == "PASS" else "QA verified Fail:"
     lines = [
         headline,
@@ -401,9 +401,6 @@ def _comment_body(result, note, folder_url, files, path_label=""):
         lines.append(f"Drive 路徑：{path_label}")
     if note:
         lines.extend(["", note])
-    if files:
-        lines.extend(["", "圖片："])
-        lines.extend(f"- {item['name']} {item['url']}" for item in files)
     return "\n".join(lines)
 
 
@@ -490,13 +487,13 @@ def _qa_task_score(summary, status, task_type=1):
     return score
 
 
-def _resolve_qa_task(issue_key, task_type=1):
+def _resolve_qa_task(issue_key, task_type=1, assignee=""):
     """留言與結案目標是 QA Task。填主單時依類型找一般測試或 Sanity Test；Drive 仍用主單號。"""
     task_type = _parse_task_type(task_type)
     type_label = "Sanity Test" if task_type == 2 else "一般 QA Task"
     data = _jira_get(
         f"/rest/api/2/issue/{issue_key}",
-        params={"fields": "summary,issuetype,status,subtasks,parent"},
+        params={"fields": "summary,issuetype,status,subtasks,parent,reporter"},
     )
     fields = data.get("fields") or {}
     if _is_qa_task(fields):
@@ -528,10 +525,16 @@ def _resolve_qa_task(issue_key, task_type=1):
         candidates.append((_qa_task_score(summary, status, task_type), key, summary, status))
 
     if not candidates:
-        raise ValueError(
-            f"{issue_key} 底下找不到 {type_label}。"
-            "請先建立對應的 QA Task，或把 Jira 單號改成那張 QA Task。"
-        )
+        created = _create_missing_qa_task(issue_key, task_type, fields, assignee)
+        return {
+            "qa_key": created,
+            "drive_key": issue_key,
+            "parent_key": issue_key,
+            "qa_summary": "",
+            "qa_status": "In Progress",
+            "task_type": task_type,
+            "created": True,
+        }
     candidates.sort(key=lambda row: row[0], reverse=True)
     _score, qa_key, summary, status = candidates[0]
     return {
@@ -542,6 +545,26 @@ def _resolve_qa_task(issue_key, task_type=1):
         "qa_status": status,
         "task_type": task_type,
     }
+
+
+def _create_missing_qa_task(issue_key, task_type, fields, assignee=""):
+    """回填時主單還沒有對應 QA Task，直接走建立 API。"""
+    import create_qa_task
+
+    type_label = "Sanity Test" if task_type == 2 else "一般 QA Task"
+    summary = str((fields or {}).get("summary") or "").strip()
+    reporter = ((fields or {}).get("reporter") or {}).get("name")
+    if not summary:
+        summary, reporter = create_qa_task.get_issue(issue_key)
+    new_key = create_qa_task.create_qa_task(
+        issue_key, summary, reporter, Tasktype=task_type, assignee=assignee
+    )
+    if not new_key:
+        raise ValueError(
+            f"{issue_key} 底下沒有 {type_label}，自動建立也失敗。"
+            "請改走「建立 QA Task」或確認這張主單可以開 subtask。"
+        )
+    return new_key
 
 
 def _pick_resolve_transition(transitions):
@@ -689,7 +712,7 @@ def _as_bool(value):
     return str(value or "").strip().lower() in {"1", "true", "yes", "on"}
 
 
-def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="", ticket_folder_id="", ticket_folder_name="", link_only=False, task_type=1):
+def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="", ticket_folder_id="", ticket_folder_name="", link_only=False, task_type=1, assignee=""):
     issue_key = parse_ticket_key(issue_raw)
     if not issue_key or not JIRA_KEY_RE.fullmatch(issue_key):
         raise ValueError("請填 Jira 單號，例如 TCG-12345")
@@ -698,9 +721,10 @@ def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="",
         raise ValueError("測試結果請選 PASS 或 FAIL")
     note = str(note or "").strip()
     task_type = _parse_task_type(task_type)
-    target = _resolve_qa_task(issue_key, task_type)
+    target = _resolve_qa_task(issue_key, task_type, assignee=assignee)
     qa_key = target["qa_key"]
     drive_key = target["drive_key"]
+    created_qa = bool(target.get("created"))
 
     link_only = _as_bool(link_only)
     uploads = uploads or []
@@ -728,6 +752,7 @@ def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="",
         "files": [],
         "comment_url": "",
         "status_change": "",
+        "created_qa_task": created_qa,
         "message": "",
     }
     try:
@@ -754,7 +779,7 @@ def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="",
             part for part in (year_name, project_name, ticket_name, upload_folder_name) if part
         )
         comment_id, comment_url = _add_comment(
-            qa_key, _comment_body(result, note, folder_url, files, path_label)
+            qa_key, _comment_body(result, note, folder_url, path_label)
         )
         record["comment_url"] = comment_url
         record["comment_id"] = comment_id
@@ -772,6 +797,8 @@ def fill(issue_raw, result, note="", uploads=None, folder_id="", folder_name="",
         message = f"{qa_key} 已回填 {result}（{path_label}）"
         if drive_key != qa_key:
             message = f"{drive_key} 的 QA Task {message}"
+        if created_qa:
+            message = f"已先建立 {qa_key}。{message}"
         if record.get("status_change"):
             message = f"{message}。狀態 {record['status_change']}"
         if status_note:
