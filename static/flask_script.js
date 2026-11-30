@@ -139,6 +139,14 @@ const TEST_SCENARIOS = [
         followUp: "填單號，找到資料夾後送出。",
     },
     {
+        id: "jira_open_issues",
+        title: "我的未結案",
+        summary: "未結案 Jira",
+        tab: "SanityTooLTab",
+        scripts: ["jira_open_issues"],
+        followUp: "直接執行，撈指派給你的未結案單。",
+    },
+    {
         id: "change_password",
         title: "變更玩家密碼",
         summary: "重設為 123qwe",
@@ -759,7 +767,8 @@ const SCRIPTS_HIDE_USERNAME = [
     "Query_deposit_count",
     "Rescue_Reward_api",
     "Edit_Promotion_Time",
-    "qa_jira_fill"
+    "qa_jira_fill",
+    "jira_open_issues"
 ];
 function toggleDepositCount(){
     const depositCountWrap = document.getElementById("deposit-count-input-div");
@@ -1489,7 +1498,7 @@ function togglePlatform() {
     if (!manual_platform_select || !select) return;
 
     const checkedScripts = Array.from(document.querySelectorAll('input[name="script"]:checked')).map(el => el.value);
-    const excludePlatform = ["FRONTEND_DEPOSIT", "extra_promo_id", "Compensation_api", "frontend-checkbox_lott","create_member_player", "FIXED_DEPOSIT","Schedule_manual_bonus","create_qa_task","create_bug","calculate_workdays","qa_jira_fill","SameTime_ReceiveTicket"];  /*不需要選平台*/
+    const excludePlatform = ["FRONTEND_DEPOSIT", "extra_promo_id", "Compensation_api", "frontend-checkbox_lott","create_member_player", "FIXED_DEPOSIT","Schedule_manual_bonus","create_qa_task","create_bug","calculate_workdays","qa_jira_fill","jira_open_issues","SameTime_ReceiveTicket"];  /*不需要選平台*/
     
     const needPlatform = checkedScripts.some(s => !excludePlatform.includes(s));
     manual_platform_select.classList.toggle("hidden", !needPlatform);
@@ -1622,6 +1631,7 @@ const RUN_BUTTON_LABELS = {
     create_qa_task: "建立QA Task",
     create_bug: "建立Bug單",
     qa_jira_fill: "回填 Jira",
+    jira_open_issues: "撈未結案",
 };
 
 function syncRunButtonLabel() {
@@ -2793,6 +2803,12 @@ function runSelectScript(){
             break;
         }
 
+        case "jira_open_issues": {
+            extraData = { assignee: readRememberedJiraUser() || "carrine.s" };
+            requestPayload = { ...extraData };
+            break;
+        }
+
         case "calculate_workdays": {
             const tpRaw = document.getElementById("qa_stats_tp_key").value.trim();
             const tpKeys = tpRaw.split(/[\s,;]+/).filter(Boolean);
@@ -3475,6 +3491,9 @@ function detectResultType(data) {
     if (data.kind === "create_bug") {
         return "create_qa_task";
     }
+    if (data.kind === "jira_open_issues") {
+        return "jira_open_issues";
+    }
     if (data.kind === "qa_jira_fill") {
         return "qa_jira_fill";
     }
@@ -4094,7 +4113,66 @@ function renderQaJiraFillResult(data) {
     return `${summary}${error}${note}${folder}${comment}${list}`;
 }
 
+function renderJiraOpenIssueGroup(title, rows, options = {}) {
+    const list = Array.isArray(rows) ? rows : [];
+    const heading = `<h4 class="subsection-title">${escapeHtml(title)}（${list.length}）</h4>`;
+    if (list.length === 0) {
+        return `${heading}${renderEmptyState("沒有資料", options.emptyText || "目前沒有符合的單。")}`;
+    }
+    const items = list
+        .map((row) => {
+            const parent = row.parent && row.parent !== "-"
+                ? `<span class="result-task-parent">← ${renderIssueKey(row.parent)}</span>`
+                : "";
+            const meta = [options.showType ? row.type : "", row.fix].filter(Boolean).join(" · ");
+            return `
+        <article class="result-task-item">
+            <div class="result-task-main">
+                <div class="result-task-content">
+                    <div class="result-task-row-top">
+                        <div class="result-task-ids">
+                            ${renderIssueKey(row.key)}
+                            ${parent}
+                        </div>
+                        ${renderStatusBadge(row.status)}
+                    </div>
+                    <p class="result-task-summary">${escapeHtml(row.summary)}</p>
+                    ${meta ? `<p class="result-task-note">${escapeHtml(meta)}</p>` : ""}
+                </div>
+            </div>
+            <div class="result-task-actions">
+                ${renderCopyButton(row.key)}
+            </div>
+        </article>`;
+        })
+        .join("");
+    return `${heading}<div class="result-task-list">${items}</div>`;
+}
+
+function renderJiraOpenIssuesReport(report) {
+    const qaOpen = report?.qa_open || [];
+    const others = report?.others || [];
+    const closed = report?.qa_closed_assigned || [];
+    const summary = renderStatsBar(
+        [
+            { label: "QA Task（Open／In Progress）", numeric: qaOpen.length, suffix: "張", dimZero: true },
+            { label: "其他未結案", numeric: others.length, suffix: "張", dimZero: true },
+            { label: "可關單", numeric: closed.length, suffix: "張", dimZero: true },
+        ],
+        { columns: 3 }
+    );
+    return [
+        summary,
+        renderJiraOpenIssueGroup("QA Task（Open／In Progress）", qaOpen),
+        renderJiraOpenIssueGroup("其他未結案（CR / Bug / Production Issue）", others, { showType: true }),
+        renderJiraOpenIssueGroup("已 Closed 但仍指派給我（可關單）", closed),
+    ].join("");
+}
+
 function renderFormattedResult(data, resultType) {
+    if (resultType === "jira_open_issues") {
+        return renderJiraOpenIssuesReport(data.data);
+    }
     if (resultType === "calculate_workdays") {
         return renderWorkdaysReport(data.data);
     }

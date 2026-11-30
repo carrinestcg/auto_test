@@ -51,6 +51,7 @@ import DEPOSIT_DATA
 import update_schedule_task
 import rescue_reward_api
 import edit_prmotion_time
+import jira_daily_reminder
 
 
 logging.basicConfig(
@@ -1461,6 +1462,29 @@ def api_jira_issues():
     except Exception as e:
         logging.error("搜尋關聯單失敗: %s", e)
         return jsonify({"success": False, "message": str(e), "data": []}), 500
+
+
+@python_flask.route("/api/jira_open_issues", methods=["POST"])
+def api_jira_open_issues():
+    """我的未結案：撈指派給自己的未結案 Jira 單（與每日提醒共用 jira_daily_reminder）。"""
+    body = request.get_json(silent=True) or {}
+    assignee = str(body.get("assignee") or "").strip() or jira_daily_reminder.JIRA_USER
+    try:
+        result = jira_daily_reminder.fetch_open_issues(assignee)
+        return jsonify(
+            {
+                "success": True,
+                "kind": "jira_open_issues",
+                "message": (
+                    f"{result['user']}：QA Task（Open／In Progress）{len(result['qa_open'])} 張，"
+                    f"其他未結案 {len(result['others'])} 張"
+                ),
+                "data": result,
+            }
+        )
+    except Exception as e:
+        logging.error("撈未結案 Jira 失敗: %s", e)
+        return jsonify({"success": False, "kind": "jira_open_issues", "message": str(e)}), 500
 
 
 @python_flask.route('/api/calculate_workdays', methods=['POST'])
