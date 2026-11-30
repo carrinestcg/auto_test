@@ -56,8 +56,12 @@ def _jira_post(path: str, body: dict) -> dict:
             "Content-Type": "application/json",
         },
     )
-    with urllib.request.urlopen(req, context=_ssl_context(), timeout=60) as resp:
-        return json.loads(resp.read().decode())
+    try:
+        with urllib.request.urlopen(req, context=_ssl_context(), timeout=60) as resp:
+            return json.loads(resp.read().decode())
+    except urllib.error.HTTPError as exc:
+        detail = exc.read().decode(errors="replace")[:500]
+        raise RuntimeError(f"Jira {exc.code}：{detail or exc.reason}") from exc
 
 
 def _search(jql: str, limit: int = 80) -> tuple[int, list]:
@@ -122,9 +126,6 @@ def _open_report() -> None:
 
 _QA_DONE = {"closed", "resolved", "done", "verified", "cancelled", "canceled"}
 _QA_LIST = {"open", "in progress"}  # Verified / Closed 不列出
-_HIDDEN_STATUSES = ", ".join(
-    f'"{name}"' for name in ("Closed", "Resolved", "Done", "Verified", "Cancelled", "Canceled")
-)
 
 
 def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
@@ -132,9 +133,7 @@ def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
     _load_dotenv()
     user = (user or JIRA_USER).strip()
     total, issues = _search(
-        f'assignee = "{user}" AND resolution is EMPTY '
-        f"AND status not in ({_HIDDEN_STATUSES}) "
-        "ORDER BY updated DESC",
+        f'assignee = "{user}" AND resolution is EMPTY ORDER BY updated DESC',
         limit,
     )
     rows = [_row(i) for i in issues]
