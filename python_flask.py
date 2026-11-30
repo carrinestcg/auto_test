@@ -1477,6 +1477,11 @@ def api_jira_open_issues():
             {
                 "success": True,
                 "kind": "jira_open_issues",
+                "useModal": True,
+                "modalWide": True,
+                "modalHideTabs": True,
+                "modalTitle": f"{result['user']} 的未結案",
+                "modalEyebrow": "JIRA · OPEN ISSUES",
                 "message": (
                     f"{result['user']}：QA Task（Open／In Progress）{len(result['qa_open'])} 張，"
                     f"其他未結案 {len(result['others'])} 張"

@@ -130,7 +130,6 @@ _QA_LIST = {"open", "in progress"}  # Verified / Closed 不列出
 
 def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
     """撈指派給 user 的未結案單，回傳分好類的資料（給報表與 Flask 共用）。"""
-    _load_dotenv()
     user = (user or JIRA_USER).strip()
     total, issues = _search(
         f'assignee = "{user}" AND resolution is EMPTY ORDER BY updated DESC',
@@ -150,14 +149,12 @@ def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
         "total": total,
         "qa_open": qa_open,
         "others": others,
-        "qa_closed_assigned": [],
     }
 
 
 def build_report(now: datetime) -> tuple[str, str]:
     user = JIRA_USER
     data = fetch_open_issues(user)
-    total = data["total"]
     qa_open = data["qa_open"]
     others = data["others"]
 
@@ -198,7 +195,6 @@ def build_report(now: datetime) -> tuple[str, str]:
     )
     notify = (
         f"QA Task（Open／In Progress）{len(qa_open)} 張，其他未結案 {len(others)} 張"
-        f"（Jira 共 {total} 張 resolution 空白）"
     )
     return md, notify
 

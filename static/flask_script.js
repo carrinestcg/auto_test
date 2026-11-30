@@ -3281,7 +3281,7 @@ function buildResultBodyHtml(data) {
 function showResultInRightPanel(data, options = {}) {
     const isSuccess = !!data.success;
     const resultType = detectResultType(data);
-    const isJiraOpen = resultType === "jira_open_issues" && isSuccess;
+    const useModal = data.useModal === true && isSuccess;
     const isExcel = resultType === "excel_progress" || options.target === "excel";
 
     if (isExcel) {
@@ -3308,7 +3308,7 @@ function showResultInRightPanel(data, options = {}) {
             btn.classList.toggle("is-quiet", btn.dataset.rightTab !== "result");
         });
         if (body) {
-            if (isJiraOpen) {
+            if (useModal) {
                 body.innerHTML = '<p class="right-panel-empty">完整清單已在視窗開啟。關閉後可從「歷史」再打開。</p>';
             } else {
                 body.innerHTML = buildResultBodyHtml(data);
@@ -3318,12 +3318,12 @@ function showResultInRightPanel(data, options = {}) {
         switchRightPanelTab("result");
     }
 
-    if (isJiraOpen) {
+    if (useModal) {
         openResultModal(data, {
-            title: `${data.data?.user || "未結案"} 的未結案`,
-            eyebrow: "JIRA · OPEN ISSUES",
-            wide: true,
-            hideTabs: true,
+            title: data.modalTitle,
+            eyebrow: data.modalEyebrow,
+            wide: !!data.modalWide,
+            hideTabs: !!data.modalHideTabs,
         });
     }
 
@@ -3351,11 +3351,6 @@ function showExcelPanelContent(html, message) {
 
 function showResultPopup(data, options = {}) {
     showResultInRightPanel(data, options);
-
-    if (data.useModal !== true) {
-        return;
-    }
-    openResultModal(data);
 }
 
 function openResultModal(data, options = {}) {
@@ -4186,13 +4181,10 @@ function bindJiraOpenIssueTabs(root) {
     });
 }
 
-function renderJiraOpenIssueGroup(title, rows, options = {}) {
+function renderJiraOpenIssueGroup(rows, options = {}) {
     const list = Array.isArray(rows) ? rows : [];
-    const heading = options.skipHeading
-        ? ""
-        : `<h4 class="subsection-title">${escapeHtml(title)}（${list.length}）</h4>`;
     if (list.length === 0) {
-        return `${heading}${renderEmptyState("沒有資料", options.emptyText || "目前沒有符合的單。")}`;
+        return renderEmptyState("沒有資料", "目前沒有符合的單。");
     }
     const showType = !!options.showType;
     const showParent = options.showParent !== false;
@@ -4218,7 +4210,7 @@ function renderJiraOpenIssueGroup(title, rows, options = {}) {
             <td class="jira-open-copy">${renderCopyButton(row.key)}</td>
         </tr>`;
     }).join("");
-    return `${heading}<div class="jira-open-table-wrap"><table class="jira-open-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
+    return `<div class="jira-open-table-wrap"><table class="jira-open-table"><thead><tr>${head}</tr></thead><tbody>${body}</tbody></table></div>`;
 }
 
 function renderJiraOpenIssuesReport(report) {
@@ -4233,15 +4225,14 @@ function renderJiraOpenIssuesReport(report) {
         const on = id === defaultTab;
         return `<div class="jira-open-panel${on ? " active" : ""}" data-jira-open-panel="${id}" role="tabpanel">${html}</div>`;
     };
-    const groupOpts = { skipHeading: true };
     return `<div class="jira-open-board">
         <div class="jira-open-tabs" role="tablist">
             ${tabBtn("qa", "QA Task", qaOpen.length)}
             ${tabBtn("others", "其他未結案", others.length)}
         </div>
         <div class="jira-open-panels">
-            ${panel("qa", renderJiraOpenIssueGroup("QA Task", qaOpen, groupOpts))}
-            ${panel("others", renderJiraOpenIssueGroup("其他未結案", others, { ...groupOpts, showType: true, showParent: false, showFix: false }))}
+            ${panel("qa", renderJiraOpenIssueGroup(qaOpen))}
+            ${panel("others", renderJiraOpenIssueGroup(others, { showType: true, showParent: false, showFix: false }))}
         </div>
     </div>`;
 }
