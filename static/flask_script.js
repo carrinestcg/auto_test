@@ -774,7 +774,7 @@ function toggleDepositCount(){
 function toggleMemberInvite() {
     const wrap = document.getElementById("member-invite-wrap");
     if (!wrap) return;
-    wrap.classList.toggle("hidden", !isChecked("create_member_player"));
+    wrap.classList.toggle("hidden", !isChecked("frontend-checkbox_member"));
 }
 
 function togglePromocodeFeild(){
