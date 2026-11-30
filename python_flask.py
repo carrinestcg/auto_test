@@ -1468,7 +1468,9 @@ def api_jira_issues():
 def api_jira_open_issues():
     """我的未結案：撈指派給自己的未結案 Jira 單（與每日提醒共用 jira_daily_reminder）。"""
     body = request.get_json(silent=True) or {}
-    assignee = str(body.get("assignee") or "").strip() or jira_daily_reminder.JIRA_USER
+    assignee = str(body.get("assignee") or "").strip()
+    if not assignee:
+        return jsonify({"success": False, "kind": "jira_open_issues", "message": "請提供 Jira 帳號（assignee）"}), 400
     try:
         result = jira_daily_reminder.fetch_open_issues(assignee)
         return jsonify(

@@ -144,7 +144,7 @@ const TEST_SCENARIOS = [
         summary: "未結案 Jira",
         tab: "SanityTooLTab",
         scripts: ["jira_open_issues"],
-        followUp: "直接執行，撈指派給你的未結案單。",
+        followUp: "選 Jira 帳號後執行，撈指派給該人的未結案單。",
     },
     {
         id: "change_password",
@@ -715,6 +715,7 @@ function toggleInput() {
     toggleDepositCount();
     togglePromocodeFeild();
     toggleMemberInvite();
+    toggleJiraOpenIssues();
 }
 /** 需要 username 的腳本清單（這些被勾選時一定要顯示 username/password） */
 const SCRIPTS_NEED_USERNAME = [
@@ -828,6 +829,12 @@ function toggleExtraPromo(){
     extraPromoWrap.classList.toggle("hidden", !requestExtraPromo);
 }
 
+function toggleJiraOpenIssues() {
+    const div = document.getElementById("jira-open-assignee-div");
+    if (!div) return;
+    div.classList.toggle("hidden", !isChecked("jira_open_issues"));
+}
+
 function toggleQATaskInput() {
     const div = document.getElementById("qa-task-input-div");
     if (!div) return;
@@ -867,6 +874,14 @@ function initBugFieldSuggest() {
     bindJiraSuggest({
         inputId: "qa_task_assignee",
         menuId: "qa_task_assignee_menu",
+        endpoint: "/api/jira_users",
+        minChars: 1,
+        groupByReleased: false,
+        showSummary: true,
+    });
+    bindJiraSuggest({
+        inputId: "jira_open_assignee",
+        menuId: "jira_open_assignee_menu",
         endpoint: "/api/jira_users",
         minChars: 1,
         groupByReleased: false,
@@ -1593,6 +1608,12 @@ function getRunBlockReason() {
             return "請填寫 Component/s";
         }
     }
+    if (isChecked("jira_open_issues")) {
+        const assignee = document.getElementById("jira_open_assignee")?.value.trim();
+        if (!assignee) {
+            return "請填寫 Jira 帳號";
+        }
+    }
     if (isChecked("qa_jira_fill")) {
         const project = document.getElementById("qa_fill_project")?.value.trim();
         const jira = document.getElementById("qa_fill_jira")?.value.trim();
@@ -1914,6 +1935,7 @@ document.addEventListener("DOMContentLoaded", function () {
         });
     }
     document.getElementById("qa_fill_project")?.addEventListener("input", updateRunButtonState);
+    document.getElementById("jira_open_assignee")?.addEventListener("input", updateRunButtonState);
     initResultModal();
     initRightPanel();
     initWorkdaysDatePicker();
@@ -1956,12 +1978,16 @@ function rememberJiraUser(name) {
 function initRememberedJiraUser() {
     const input = document.getElementById("qa_task_assignee");
     const fillInput = document.getElementById("qa_fill_assignee");
+    const openInput = document.getElementById("jira_open_assignee");
     const saved = readRememberedJiraUser();
     if (input && saved && !input.value.trim()) {
         input.value = saved;
     }
     if (fillInput && saved && !fillInput.value.trim()) {
         fillInput.value = saved;
+    }
+    if (openInput && saved && !openInput.value.trim()) {
+        openInput.value = saved;
     }
     const stats = document.getElementById("qa_stats_assignee");
     if (stats && saved && !stats.value.trim()) {
@@ -1975,6 +2001,10 @@ function initRememberedJiraUser() {
     if (fillInput) {
         fillInput.addEventListener("change", persistFrom(fillInput));
         fillInput.addEventListener("blur", persistFrom(fillInput));
+    }
+    if (openInput) {
+        openInput.addEventListener("change", persistFrom(openInput));
+        openInput.addEventListener("blur", persistFrom(openInput));
     }
 }
 
@@ -2804,7 +2834,9 @@ function runSelectScript(){
         }
 
         case "jira_open_issues": {
-            extraData = { assignee: readRememberedJiraUser() || "carrine.s" };
+            const openAssignee = document.getElementById("jira_open_assignee")?.value.trim() || "";
+            if (openAssignee) rememberJiraUser(openAssignee);
+            extraData = { assignee: openAssignee };
             requestPayload = { ...extraData };
             break;
         }
@@ -3288,7 +3320,7 @@ function showResultInRightPanel(data, options = {}) {
 
     if (isJiraOpen) {
         openResultModal(data, {
-            title: "我的未結案",
+            title: `${data.data?.user || "未結案"} 的未結案`,
             eyebrow: "JIRA · OPEN ISSUES",
             wide: true,
             hideTabs: true,
@@ -3367,6 +3399,7 @@ function openResultModal(data, options = {}) {
     if (body) {
         body.innerHTML = buildResultBodyHtml(data);
         setupResultModalInteractions(body);
+        bindJiraOpenIssueTabs(body);
     }
 
     modal.classList.remove("hidden");
@@ -4134,9 +4167,30 @@ function renderQaJiraFillResult(data) {
     return `${summary}${error}${note}${folder}${comment}${list}`;
 }
 
+function bindJiraOpenIssueTabs(root) {
+    const board = root?.querySelector(".jira-open-board");
+    if (!board || board.dataset.bound === "true") return;
+    board.dataset.bound = "true";
+    const activate = (id) => {
+        board.querySelectorAll("[data-jira-open-tab]").forEach((btn) => {
+            const on = btn.dataset.jiraOpenTab === id;
+            btn.classList.toggle("active", on);
+            btn.setAttribute("aria-selected", on ? "true" : "false");
+        });
+        board.querySelectorAll("[data-jira-open-panel]").forEach((panel) => {
+            panel.classList.toggle("active", panel.dataset.jiraOpenPanel === id);
+        });
+    };
+    board.querySelectorAll("[data-jira-open-tab]").forEach((btn) => {
+        btn.addEventListener("click", () => activate(btn.dataset.jiraOpenTab));
+    });
+}
+
 function renderJiraOpenIssueGroup(title, rows, options = {}) {
     const list = Array.isArray(rows) ? rows : [];
-    const heading = `<h4 class="subsection-title">${escapeHtml(title)}（${list.length}）</h4>`;
+    const heading = options.skipHeading
+        ? ""
+        : `<h4 class="subsection-title">${escapeHtml(title)}（${list.length}）</h4>`;
     if (list.length === 0) {
         return `${heading}${renderEmptyState("沒有資料", options.emptyText || "目前沒有符合的單。")}`;
     }
@@ -4171,20 +4225,28 @@ function renderJiraOpenIssuesReport(report) {
     const qaOpen = report?.qa_open || [];
     const others = report?.others || [];
     const closed = report?.qa_closed_assigned || [];
-    const summary = renderStatsBar(
-        [
-            { label: "QA Task（Open／In Progress）", numeric: qaOpen.length, suffix: "張", dimZero: true },
-            { label: "其他未結案", numeric: others.length, suffix: "張", dimZero: true },
-            { label: "可關單", numeric: closed.length, suffix: "張", dimZero: true },
-        ],
-        { columns: 3 }
-    );
-    return [
-        summary,
-        renderJiraOpenIssueGroup("QA Task（Open／In Progress）", qaOpen),
-        renderJiraOpenIssueGroup("其他未結案（CR / Bug / Production Issue）", others, { showType: true, showParent: false, showFix: false }),
-        renderJiraOpenIssueGroup("已 Closed 但仍指派給我（可關單）", closed, { showFix: false }),
-    ].join("");
+    const defaultTab = qaOpen.length ? "qa" : others.length ? "others" : "closed";
+    const tabBtn = (id, label, count) => {
+        const on = id === defaultTab;
+        return `<button type="button" class="jira-open-tab${on ? " active" : ""}" data-jira-open-tab="${id}" role="tab" aria-selected="${on ? "true" : "false"}">${escapeHtml(label)} <span class="jira-open-tab-count">${count}</span></button>`;
+    };
+    const panel = (id, html) => {
+        const on = id === defaultTab;
+        return `<div class="jira-open-panel${on ? " active" : ""}" data-jira-open-panel="${id}" role="tabpanel">${html}</div>`;
+    };
+    const groupOpts = { skipHeading: true };
+    return `<div class="jira-open-board">
+        <div class="jira-open-tabs" role="tablist">
+            ${tabBtn("qa", "QA Task", qaOpen.length)}
+            ${tabBtn("others", "其他未結案", others.length)}
+            ${tabBtn("closed", "可關單", closed.length)}
+        </div>
+        <div class="jira-open-panels">
+            ${panel("qa", renderJiraOpenIssueGroup("QA Task", qaOpen, groupOpts))}
+            ${panel("others", renderJiraOpenIssueGroup("其他未結案", others, { ...groupOpts, showType: true, showParent: false, showFix: false }))}
+            ${panel("closed", renderJiraOpenIssueGroup("可關單", closed, { ...groupOpts, showFix: false }))}
+        </div>
+    </div>`;
 }
 
 function renderFormattedResult(data, resultType) {
