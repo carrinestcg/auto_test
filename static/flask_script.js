@@ -3074,7 +3074,10 @@ function initRightPanelResize() {
 }
 
 function switchRightPanelTab(tabId) {
-    if (!tabId) return;
+    if (!tabId || tabId === "log") {
+        if (tabId === "log") tabId = "result";
+        else return;
+    }
     document.querySelectorAll(".right-panel-tab").forEach((btn) => {
         const active = btn.dataset.rightTab === tabId;
         btn.classList.toggle("active", active);

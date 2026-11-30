@@ -9,8 +9,8 @@
     <link rel="preconnect" href="https://fonts.googleapis.com">
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
     <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,400..600&family=Noto+Sans+TC:wght@400;500;600;700&display=swap" rel="stylesheet">
-    <link rel="stylesheet" href="{{ url_for('static', filename='flask_css.css') }}?v=20261130c">
-    <link rel="stylesheet" href="{{ url_for('static', filename='flask_ui_v2.css') }}?v=20261130c">
+    <link rel="stylesheet" href="{{ url_for('static', filename='flask_css.css') }}?v=20261130d">
+    <link rel="stylesheet" href="{{ url_for('static', filename='flask_ui_v2.css') }}?v=20261130d">
     <script>
         (function () {
             try {
@@ -830,19 +830,15 @@
     <aside class="right-panel" id="right-panel" aria-label="執行結果與狀態">
         <div class="right-panel-header">
             <h2 class="right-panel-title">執行面板</h2>
-            <p class="right-panel-subtitle">即時 log、結果與 Excel 輸出</p>
+            <p class="right-panel-subtitle">結果與 Excel 輸出</p>
         </div>
         <div class="right-panel-tabs" role="tablist" aria-label="右側面板分頁">
-            <button type="button" class="right-panel-tab" data-right-tab="log" role="tab" aria-selected="false">執行紀錄</button>
             <button type="button" class="right-panel-tab active" data-right-tab="result" role="tab" aria-selected="true">執行結果</button>
             <button type="button" class="right-panel-tab" data-right-tab="excel" role="tab" aria-selected="false">Excel</button>
             <button type="button" class="right-panel-tab" data-right-tab="notes" role="tab" aria-selected="false">筆記</button>
             <button type="button" class="right-panel-tab" data-right-tab="history" role="tab" aria-selected="false">歷史</button>
         </div>
         <div class="right-panel-body">
-            <div id="right-panel-log" class="right-panel-pane" role="tabpanel" hidden>
-                <div id="right-panel-log-content" class="run-log-console" aria-live="polite"></div>
-            </div>
             <div id="right-panel-result" class="right-panel-pane active" role="tabpanel">
                 <div id="right-panel-result-status" class="right-result-status">
                     <span class="right-result-badge" id="right-result-badge">待執行</span>
@@ -966,8 +962,8 @@
     <script>
         window.APP_VERSION = {{ version_info | tojson }};
     </script>
-    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130c"></script>
-    <script src="{{ url_for('static', filename='flask_ux.js') }}?v=20261130c"></script>
+    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130d"></script>
+    <script src="{{ url_for('static', filename='flask_ux.js') }}?v=20261130d"></script>
 
     {% if selected_scripts %}
     <div class="card">
