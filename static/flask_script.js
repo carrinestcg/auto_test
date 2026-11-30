@@ -141,7 +141,7 @@ const TEST_SCENARIOS = [
     {
         id: "jira_open_issues",
         title: "查詢身上TCG單",
-        summary: "含QA Task & 一般主單",
+        summary: "含 QA Task & 一般主單",
         tab: "SanityTooLTab",
         scripts: ["jira_open_issues"],
         followUp: "選 Jira 帳號後執行，撈指派給該人的未結案單。",
