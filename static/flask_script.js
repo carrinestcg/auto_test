@@ -1190,47 +1190,18 @@ function initQaFillTicketSuggest() {
 
 function refreshQaJiraFillStatus() {
     const shotList = document.getElementById("qa_fill_shot_list");
-    const history = document.getElementById("qa_fill_history");
-    if (shotList) {
-        fetch("/api/qa_jira_fill/files")
-            .then((res) => res.json())
-            .then((data) => {
-                const files = data.data || [];
-                shotList.textContent = files.length
-                    ? `screenshots/ 目前有 ${files.length} 張：${files.map((file) => file.name).join("、")}`
-                    : "screenshots/ 目前沒有截圖。";
-            })
-            .catch(() => {
-                shotList.textContent = "無法讀取 screenshots/。";
-            });
-    }
-    if (history) {
-        fetch("/api/qa_jira_fill/history")
-            .then((res) => res.json())
-            .then((data) => {
-                const rows = data.data || [];
-                if (!rows.length) {
-                    history.textContent = "尚無回填紀錄。";
-                    return;
-                }
-                history.innerHTML = rows.slice(0, 8).map((row) => {
-                    const state = row.success ? "成功" : "失敗";
-                    const link = row.folder_url
-                        ? ` · <a href="${escapeHtml(row.folder_url)}" target="_blank" rel="noopener noreferrer">截圖</a>`
-                        : "";
-                    const place = [row.year_folder, row.project_folder, row.ticket_folder].filter(Boolean).join(" / ");
-                    const project = place ? `${escapeHtml(place)} · ` : "";
-                    const ticket = row.qa_task && row.qa_task !== row.jira
-                        ? `${escapeHtml(row.jira || "")} / ${escapeHtml(row.qa_task)}`
-                        : escapeHtml(row.qa_task || row.jira || "");
-                    const status = row.status_change ? ` · ${escapeHtml(row.status_change)}` : "";
-                    return `<div>${escapeHtml(row.time || "")} · ${project}${ticket} · ${escapeHtml(row.result || "")} · ${state}${status}${link}</div>`;
-                }).join("");
-            })
-            .catch(() => {
-                history.textContent = "無法讀取操作紀錄。";
-            });
-    }
+    if (!shotList) return;
+    fetch("/api/qa_jira_fill/files")
+        .then((res) => res.json())
+        .then((data) => {
+            const files = data.data || [];
+            shotList.textContent = files.length
+                ? `screenshots/ 目前有 ${files.length} 張：${files.map((file) => file.name).join("、")}`
+                : "screenshots/ 目前沒有截圖。";
+        })
+        .catch(() => {
+            shotList.textContent = "無法讀取 screenshots/。";
+        });
 }
 
 function toggleWorkdaysInput() {
