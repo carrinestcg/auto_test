@@ -50,7 +50,7 @@ import create_free_spin_event
 import DEPOSIT_DATA
 import update_schedule_task
 import rescue_reward_api
-import edit_prmotion_time
+import edit_prmotion_time_and_checkInfo
 import jira_daily_reminder
 
 
@@ -426,27 +426,56 @@ def api_Resue_reward_bonus():
                 "message": "Resuce reward api Failed"
                 }
             ),500
-
-@python_flask.route('/api/Edit_Promotion_Time',methods=['POST']) #更改任務開始時間
-def api_Edit_Promotion_Time():
-    data=request.get_json(silent=True)
+    
+@python_flask.route('/api/Check_Promotion_Info', methods=['POST'])  # 查看活動 NAME / TYPE
+def api_Check_Promotion_Info():
+    data = request.get_json(silent=True) or {}
     promotion_id = data.get("promotion_id")
-    isSuccess=edit_prmotion_time.main(promotion_id)
-
-    if isSuccess:
+    is_success, info = edit_prmotion_time_and_checkInfo.main(promotion_id, check_type=True)
+    if is_success and info:
+        name = info.get("name") or "—"
+        promo_type = info.get("type")
+        promo_type = "—" if promo_type is None else str(promo_type)
         return jsonify(
             {
                 "success": True,
-                "message": "Edit promotionTime Success"
-                }
-            ),200
-    else:
+                "kind": "check_promotion_info",
+                "message": f"{name}（type {promo_type}）",
+                "data": {
+                    "promotion_id": promotion_id,
+                    "name": name,
+                    "type": promo_type,
+                },
+            }
+        ), 200
+    return jsonify(
+        {
+            "success": False,
+            "kind": "check_promotion_info",
+            "message": "查無活動資訊，請確認活動 ID",
+        }
+    ), 404
+
+
+@python_flask.route('/api/Edit_Promotion_Time', methods=['POST'])  # 更改任務開始時間
+def api_Edit_Promotion_Time():
+    data = request.get_json(silent=True) or {}
+    promotion_id = data.get("promotion_id")
+    is_success, _ = edit_prmotion_time_and_checkInfo.main(promotion_id)
+
+    if is_success:
         return jsonify(
             {
-                "success": False,
-                "message": "Edit promotionTime Failed"
-                }
-            ),500
+                "success": True,
+                "message": "Edit promotionTime Success",
+            }
+        ), 200
+    return jsonify(
+        {
+            "success": False,
+            "message": "Edit promotionTime Failed",
+        }
+    ), 500
 
 @python_flask.route('/api/PostCard_api',methods=['POST']) #郵寄碼API
 def api_PostCard_Code():

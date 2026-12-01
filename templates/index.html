@@ -646,6 +646,10 @@
                         <input type="checkbox" name="script" value="Edit_Promotion_Time" id="Edit_Promotion_Time" onchange="toggleInput()">
                         更改任務時間
                     </label>
+                     <label>
+                        <input type="checkbox" name="script" value="Check_Promotion_Info" id="Check_Promotion_Info" onchange="toggleInput()">
+                        查看活動資訊
+                    </label>
                     <label>
                         <input type="checkbox" name="script" value="SameTimeLogin" id="SameTimeLogin_manager" onchange="toggleInput()">
                         品牌管理員並行操作測試
@@ -983,7 +987,7 @@
     <script>
         window.APP_VERSION = {{ version_info | tojson }};
     </script>
-    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130n"></script>
+    <script src="{{ url_for('static', filename='flask_script.js') }}?v=20261130p"></script>
     <script src="{{ url_for('static', filename='flask_ux.js') }}?v=20261130g"></script>
 
     {% if selected_scripts %}

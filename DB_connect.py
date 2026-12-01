@@ -63,6 +63,40 @@ def DB_connect(SQL):
         if conn in locals() and conn:
             conn.close()
             
+def DB_query_one(SQL):
+    """跑 SELECT，回傳第一列 {欄位: 值}；查無資料回 None。"""
+    host = "10.81.1.11"
+    port = 1521
+    service_name = "tcgsit"
+    username = "TCG_MCSDB"
+    password = "Jv7UrDc7rsqJ87Km"
+    dsn = f"{host}:{port}/{service_name}"
+
+    conn = None
+    cursor = None
+    try:
+        conn = oracledb.connect(user=username, password=password, dsn=dsn)
+        cursor = conn.cursor()
+        cursor.execute(SQL)
+        row = cursor.fetchone()
+        if not row:
+            logging.info("查無資料")
+            return None
+        columns = [desc[0] for desc in cursor.description]
+        return dict(zip(columns, row))
+    except oracledb.DatabaseError as e:
+        logging.error(f"❌ 資料庫錯誤: {e}")
+        return None
+    except Exception as e:
+        logging.error(f"❌ 未預期的錯誤: {str(e)}")
+        return None
+    finally:
+        if cursor:
+            cursor.close()
+        if conn:
+            conn.close()
+
+
 def DB_execute(SQL):
     host = "10.81.1.11"
     port = 1521

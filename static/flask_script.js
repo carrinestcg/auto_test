@@ -769,7 +769,8 @@ const SCRIPTS_HIDE_USERNAME = [
     "Rescue_Reward_api",
     "Edit_Promotion_Time",
     "qa_jira_fill",
-    "jira_open_issues"
+    "jira_open_issues",
+    "Check_Promotion_Info"
 ];
 function toggleDepositCount(){
     const depositCountWrap = document.getElementById("deposit-count-input-div");
@@ -1488,6 +1489,7 @@ function togglePromotion() {
         isChecked("Activity_bonus") ||
         isChecked("Schedule_manual_bonus") ||
         isChecked("Edit_Promotion_Time")||
+        isChecked("Check_Promotion_Info")||
         isDiscountCouponDepositMode();
 
     promotion_id_Input.classList.toggle("hidden", !requirePromotion_id);
@@ -1653,6 +1655,7 @@ const RUN_BUTTON_LABELS = {
     create_bug: "建立Bug單",
     qa_jira_fill: "回填 Jira",
     jira_open_issues: "撈未結案",
+    Check_Promotion_Info: "查看活動資訊",
 };
 
 function syncRunButtonLabel() {
@@ -2887,6 +2890,12 @@ function runSelectScript(){
                 }
         break;
 
+        case "Check_Promotion_Info":
+            extraData = {
+                    promotion_id: getFormPromotionIdValue(),
+                }
+        break;
+
         case "Codition_create_bonus": {
             const el = document.getElementById("ticket_id");
             extraData = {
@@ -3542,6 +3551,9 @@ function detectResultType(data) {
     }
     if (data.kind === "jira_open_issues") {
         return "jira_open_issues";
+    }
+    if (data.kind === "check_promotion_info") {
+        return "check_promotion_info";
     }
     if (data.kind === "qa_jira_fill") {
         return "qa_jira_fill";
@@ -4289,8 +4301,23 @@ function renderFormattedResult(data, resultType) {
     if (resultType === "customer_name") {
         return renderCustomerNameResult(data);
     }
+    if (resultType === "check_promotion_info") {
+        return renderCheckPromotionInfoResult(data);
+    }
 
     return `<p class="result-message">${escapeHtml(data.message || "操作已完成")}</p>`;
+}
+
+function renderCheckPromotionInfoResult(data) {
+    const info = data.data || {};
+    return renderStatsBar(
+        [
+            { label: "活動 ID", value: info.promotion_id != null && String(info.promotion_id).trim() !== "" ? String(info.promotion_id) : "—" },
+            { label: "活動名稱", value: info.name != null && String(info.name).trim() !== "" ? String(info.name) : "—" },
+            { label: "活動 Type", value: info.type != null && String(info.type).trim() !== "" ? String(info.type) : "—" },
+        ],
+        { columns: 4, primary: true }
+    );
 }
 
 function closeResultModal() {
