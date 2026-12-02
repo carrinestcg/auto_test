@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
-"""平日撈 carrine.s 未結案 Jira / QA Task，寫檔並跳出通知。
+"""平日撈 carrine.s 身上未 Closed 的 Jira / QA Task，寫檔並跳出通知。
 
-Flask 工作台也用 fetch_open_issues() 顯示同一份資料。
+含 Scheduled（即使 Resolution 已是 Resolved）。Flask 工作台共用 fetch_open_issues()。
 """
 from __future__ import annotations
 
@@ -124,25 +124,31 @@ def _open_report() -> None:
     subprocess.run(["open", str(OUT_PATH)], check=False)
 
 
-_QA_DONE = {"closed", "resolved", "done", "verified", "cancelled", "canceled"}
-_QA_LIST = {"open", "in progress"}  # Verified / Closed 不列出
+# 只依 status 名稱排除已關單。不要用 resolution is EMPTY：
+# Scheduled 常仍帶 Resolution=Resolved，會被漏掉（例 TCG-168428）。
+# JQL 不可寫 Verified：此 Jira 沒有這個 status 值，會 HTTP 400。
+_CLOSED_STATUSES = {"closed", "cancelled", "canceled", "done"}
 
 
-def fetch_open_issues(user: str = JIRA_USER, limit: int = 80) -> dict:
-    """撈指派給 user 的未結案單，回傳分好類的資料（給報表與 Flask 共用）。"""
+def _is_closed(status: str) -> bool:
+    return str(status or "").strip().lower() in _CLOSED_STATUSES
+
+
+def fetch_open_issues(user: str = JIRA_USER, limit: int = 200) -> dict:
+    """撈指派給 user、status 不是 Closed 的單（含 Scheduled）。"""
     user = (user or JIRA_USER).strip()
     total, issues = _search(
-        f'assignee = "{user}" AND resolution is EMPTY ORDER BY updated DESC',
+        f'assignee = "{user}" AND status != Closed ORDER BY updated DESC',
         limit,
     )
     rows = [_row(i) for i in issues]
     qa_open = [
         r for r in rows
-        if r["type"] == "QA Task" and r["status"].lower() in _QA_LIST
+        if r["type"] == "QA Task" and not _is_closed(r["status"])
     ]
     others = [
         r for r in rows
-        if r["type"] != "QA Task" and r["status"].lower() not in _QA_DONE
+        if r["type"] != "QA Task" and not _is_closed(r["status"])
     ]
     return {
         "user": user,
@@ -181,20 +187,20 @@ def build_report(now: datetime) -> tuple[str, str]:
             f"# {user} 未結案清單",
             "",
             f"更新時間：{now.strftime('%Y-%m-%d %H:%M')}（台北）",
-            f"QA Task（Open／In Progress）：**{len(qa_open)}** 張；其他未結案：**{len(others)}** 張。",
+            f"QA Task（未 Closed）：**{len(qa_open)}** 張；其他未 Closed：**{len(others)}** 張。",
             "",
-            "## QA Task（Open／In Progress）",
+            "## QA Task（未 Closed）",
             "",
             _md_table(["單號", "主單", "標題", "Fix Version"], qa_lines),
             "",
-            "## 其他未結案（CR / Bug / Production Issue）",
+            "## 其他未 Closed（CR / Bug / Production Issue）",
             "",
             _md_table(["單號", "類型", "狀態", "標題"], other_lines),
             "",
         ]
     )
     notify = (
-        f"QA Task（Open／In Progress）{len(qa_open)} 張，其他未結案 {len(others)} 張"
+        f"QA Task（未 Closed）{len(qa_open)} 張，其他未 Closed {len(others)} 張"
     )
     return md, notify
 

@@ -1495,7 +1495,7 @@ def api_jira_issues():
 
 @python_flask.route("/api/jira_open_issues", methods=["POST"])
 def api_jira_open_issues():
-    """我的未結案：撈指派給自己的未結案 Jira 單（與每日提醒共用 jira_daily_reminder）。"""
+    """我的未結案：撈指派給自己、status 不是 Closed 的 Jira 單（含 Scheduled）。"""
     body = request.get_json(silent=True) or {}
     assignee = str(body.get("assignee") or "").strip()
     if not assignee:
@@ -1512,8 +1512,8 @@ def api_jira_open_issues():
                 "modalTitle": f"{result['user']} 的未結案",
                 "modalEyebrow": "JIRA · OPEN ISSUES",
                 "message": (
-                    f"{result['user']}：QA Task（Open／In Progress）{len(result['qa_open'])} 張，"
-                    f"其他未結案 {len(result['others'])} 張"
+                    f"{result['user']}：QA Task（未 Closed）{len(result['qa_open'])} 張，"
+                    f"其他未 Closed {len(result['others'])} 張"
                 ),
                 "data": result,
             }
